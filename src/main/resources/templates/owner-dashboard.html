@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Truck Owner Dashboard')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: navbar}"></div>
+
+<div class="app-shell">
+    <div th:replace="~{fragments/layout :: sidebar('dashboard')}"></div>
+
+    <main class="workspace-main">
+        <div th:replace="~{fragments/layout :: alerts}"></div>
+
+        <!-- HEADER -->
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:16px;margin-bottom:26px;">
+            <div>
+                <div class="section-kicker" style="margin-bottom:8px;">Truck Owner Console</div>
+                <h1 style="font-size:1.95rem;margin-bottom:4px;">
+                    Welcome back, <span class="text-lime" th:text="${user.fullName}">Driver</span>
+                </h1>
+                <p class="text-muted" style="font-size:0.92rem;" th:if="${truck != null}">
+                    Active Rig: <strong style="color:var(--text-main);" th:text="${truck.registrationNumber}">MH-12</strong>
+                    • <span th:text="${truck.vehicleType.displayName}">Container</span>
+                    • Base: <span th:text="${truck.currentLocation}">Pune</span>
+                    • Status:
+                    <span th:if="${truck.available}" class="text-lime" style="font-weight:600;">Available for Loads</span>
+                    <span th:unless="${truck.available}" class="text-warning" style="font-weight:600;">On Active Trip</span>
+                </p>
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                <a th:href="@{/loads}" class="btn btn-primary btn-sm">
+                    <i data-lucide="compass" style="width:16px;height:16px;"></i> Open Marketplace
+                </a>
+                <a th:href="@{/profile}" class="btn btn-outline btn-sm">
+                    <i data-lucide="settings" style="width:16px;height:16px;"></i> Manage Truck
+                </a>
+            </div>
+        </div>
+
+        <!-- KPI STATS -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">Completed Trips <i data-lucide="check-circle" style="width:16px;height:16px;color:var(--accent-lime);"></i></div>
+                <div class="stat-value mono-num" th:attr="data-counter=${stats.completedTrips()}" data-decimals="0">0</div>
+                <div class="stat-sub">Verified deliveries</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Available Loads <i data-lucide="package" style="width:16px;height:16px;color:var(--accent-lime);"></i></div>
+                <div class="stat-value mono-num" th:attr="data-counter=${stats.availableLoads()}" data-decimals="0">0</div>
+                <div class="stat-sub">Open in marketplace</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Accepted Loads <i data-lucide="navigation" style="width:16px;height:16px;color:var(--info);"></i></div>
+                <div class="stat-value mono-num" th:attr="data-counter=${stats.acceptedLoads()}" data-decimals="0">0</div>
+                <div class="stat-sub">Active in progress</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Total Earnings <i data-lucide="indian-rupee" style="width:16px;height:16px;color:var(--accent-lime);"></i></div>
+                <div class="stat-value mono-num text-lime" th:attr="data-counter=${stats.totalEarnings()}" data-prefix="₹" data-decimals="0">₹0</div>
+                <div class="stat-sub">From delivered loads</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Fuel Saved <i data-lucide="leaf" style="width:16px;height:16px;color:var(--success);"></i></div>
+                <div class="stat-value mono-num text-lime-soft" th:attr="data-counter=${stats.fuelSavedLiters()}" data-suffix=" L" data-decimals="0">0 L</div>
+                <div class="stat-sub">Deadhead diesel saved</div>
+            </div>
+        </div>
+
+        <!-- ACTIVE TRIPS & TRIP PROGRESS -->
+        <section style="margin-bottom:30px;">
+            <h2 style="font-size:1.3rem;margin-bottom:14px;">Active Trips &amp; Status Updates</h2>
+            <div th:if="${#lists.isEmpty(activeTrips)}" class="card text-muted">
+                You have no active trips right now. Accept a matched load below to start hauling.
+            </div>
+            <div style="display:grid;gap:16px;" th:if="${!#lists.isEmpty(activeTrips)}">
+                <div class="card" th:each="trip : ${activeTrips}" style="border-color:var(--border-lime);">
+                    <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;margin-bottom:12px;">
+                        <div>
+                            <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px;">
+                                <span class="badge" th:classappend="'badge-' + ${#strings.toLowerCase(trip.status.name())}" th:text="${trip.status.displayName}">Status</span>
+                                <span class="text-muted mono-num" style="font-size:0.82rem;" th:text="'Load #' + ${trip.id}">#1</span>
+                            </div>
+                            <h3 style="font-size:1.15rem;" th:text="${trip.pickupLocation} + ' → ' + ${trip.destination} + ' (' + ${trip.title} + ')'">Route</h3>
+                            <div class="text-muted" style="font-size:0.86rem;">
+                                Shipper: <strong style="color:var(--text-main);" th:text="${trip.businessOwner.companyName}">Company</strong>
+                                • Contact: <span th:text="${trip.businessOwner.phone}">Phone</span>
+                                • Rate: <strong class="text-lime" th:text="'₹' + ${#numbers.formatDecimal(trip.expectedPayment, 1, 'COMMA', 0, 'POINT')}">₹0</strong>
+                            </div>
+                        </div>
+                        <a th:href="@{/loads/{id}(id=${trip.id})}" class="btn btn-outline btn-sm">Full Details</a>
+                    </div>
+
+                    <!-- 5-Step Progress Indicator -->
+                    <div class="trip-stepper">
+                        <div class="trip-step" th:classappend="${trip.status.progressStep >= 1} ? 'done'">
+                            <div class="trip-step-num">1</div>
+                            <div style="font-size:0.78rem;font-weight:600;">Available</div>
+                        </div>
+                        <div class="trip-step" th:classappend="${trip.status.progressStep > 2} ? 'done' : (${trip.status.progressStep == 2} ? 'current')">
+                            <div class="trip-step-num">2</div>
+                            <div style="font-size:0.78rem;font-weight:600;">Accepted</div>
+                        </div>
+                        <div class="trip-step" th:classappend="${trip.status.progressStep > 3} ? 'done' : (${trip.status.progressStep == 3} ? 'current')">
+                            <div class="trip-step-num">3</div>
+                            <div style="font-size:0.78rem;font-weight:600;">Picked Up</div>
+                        </div>
+                        <div class="trip-step" th:classappend="${trip.status.progressStep > 4} ? 'done' : (${trip.status.progressStep == 4} ? 'current')">
+                            <div class="trip-step-num">4</div>
+                            <div style="font-size:0.78rem;font-weight:600;">In Transit</div>
+                        </div>
+                        <div class="trip-step" th:classappend="${trip.status.progressStep >= 5} ? 'done current'">
+                            <div class="trip-step-num">5</div>
+                            <div style="font-size:0.78rem;font-weight:600;">Delivered</div>
+                        </div>
+                    </div>
+
+                    <!-- Next Status Action -->
+                    <form th:if="${trip.status.nextDriverStatus() != null}"
+                          th:action="@{/loads/{id}/status(id=${trip.id})}" method="post"
+                          style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-top:12px;border-top:1px solid var(--border-subtle);">
+                        <input type="hidden" name="status" th:value="${trip.status.nextDriverStatus().name()}">
+                        <input type="text" name="locationNote" class="form-control" style="max-width:240px;" placeholder="Current checkpoint city">
+                        <input type="text" name="remarks" class="form-control" style="max-width:260px;" placeholder="Optional note (e.g., Seal verified)">
+                        <button type="submit" class="btn btn-primary btn-sm">
+                            Mark as <span th:text="${trip.status.nextDriverStatus().displayName}">Next</span>
+                            <i data-lucide="arrow-right" style="width:15px;height:15px;"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <!-- SEARCH & FILTER AVAILABLE LOADS + NOTIFICATIONS -->
+        <div class="split-grid" style="align-items:start;grid-template-columns:1.6fr 0.9fr;">
+            <div>
+                <div class="card" style="margin-bottom:18px;">
+                    <h2 style="font-size:1.22rem;margin-bottom:14px;">Discover Return Loads</h2>
+                    <form th:action="@{/owner/dashboard}" method="get" class="form-grid" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr));align-items:end;">
+                        <div class="form-group">
+                            <label class="form-label" for="dashPickup">Pickup City</label>
+                            <input type="text" id="dashPickup" name="pickup" th:value="${filterPickup}" class="form-control" placeholder="e.g., Pune">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="dashDest">Destination</label>
+                            <input type="text" id="dashDest" name="destination" th:value="${filterDestination}" class="form-control" placeholder="e.g., Bengaluru">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="dashVehicle">Vehicle Type</label>
+                            <select id="dashVehicle" name="vehicleType" class="form-control">
+                                <option value="">All Vehicles</option>
+                                <option th:each="vt : ${vehicleTypes}" th:value="${vt}" th:text="${vt.displayName}"
+                                        th:selected="${filterVehicleType == vt}"></option>
+                            </select>
+                        </div>
+                        <div style="display:flex;gap:8px;">
+                            <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+                            <a th:href="@{/owner/dashboard}" class="btn btn-outline btn-sm">Reset</a>
+                        </div>
+                    </form>
+                </div>
+
+                <div th:if="${#lists.isEmpty(availableLoads)}" class="card text-muted">
+                    No available loads match your current filters. Try resetting the search criteria.
+                </div>
+
+                <div style="display:grid;gap:16px;" th:if="${!#lists.isEmpty(availableLoads)}">
+                    <div class="load-card" th:each="card : ${availableLoads}">
+                        <div>
+                            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+                                <span th:class="${card.eligible()} ? 'match-badge' : 'match-badge match-badge-muted'"
+                                      th:text="${card.matchScore()} + '% Match'">90% Match</span>
+                                <span class="text-muted" style="font-size:0.8rem;" th:text="${card.matchReason()}">Match Reason</span>
+                            </div>
+                            <div class="route-banner" style="margin-bottom:10px;">
+                                <span class="route-city" th:text="${card.load().pickupLocation}">Pickup</span>
+                                <span class="route-arrow">
+                                    <span th:text="${card.load().distanceKm.intValue()} + ' km'">0 km</span>
+                                    <i data-lucide="arrow-right" style="width:14px;height:14px;"></i>
+                                </span>
+                                <span class="route-city" th:text="${card.load().destination}">Destination</span>
+                            </div>
+                            <h3 style="font-size:1.05rem;margin-bottom:4px;" th:text="${card.load().title}">Title</h3>
+                            <div class="text-muted" style="font-size:0.85rem;">
+                                <span th:text="${card.load().requiredVehicleType.displayName}">Vehicle</span> •
+                                <span th:text="${card.load().goodsWeightTons} + ' Tons'">Weight</span> •
+                                Pickup: <span th:text="${card.load().pickupDate}">Date</span>
+                            </div>
+                        </div>
+                        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding-top:12px;border-top:1px solid var(--border-subtle);">
+                            <span class="load-price mono-num" th:text="'₹' + ${#numbers.formatDecimal(card.load().expectedPayment, 1, 'COMMA', 0, 'POINT')}">₹0</span>
+                            <div style="display:flex;gap:8px;">
+                                <a th:href="@{/loads/{id}(id=${card.load().id})}" class="btn btn-outline btn-sm">Details</a>
+                                <form th:if="${card.eligible()}" th:action="@{/loads/{id}/accept(id=${card.load().id})}" method="post" style="display:inline;">
+                                    <button type="submit" class="btn btn-primary btn-sm">Accept Load</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RIGHT COLUMN: NOTIFICATIONS + COMPLETED TRIPS -->
+            <div style="display:grid;gap:20px;">
+                <div class="card">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+                        <h3 style="font-size:1.08rem;">Notifications</h3>
+                        <button type="button" id="markAllReadBtn" class="btn btn-outline btn-sm">Mark All Read</button>
+                    </div>
+                    <div th:if="${#lists.isEmpty(notifications)}" class="text-muted" style="font-size:0.88rem;">
+                        No notifications yet.
+                    </div>
+                    <div th:each="notif : ${notifications}" class="notif-item" th:classappend="${!notif.read} ? 'unread'">
+                        <div style="display:flex;justify-content:space-between;gap:8px;margin-bottom:4px;">
+                            <strong style="font-size:0.88rem;" th:text="${notif.title}">Title</strong>
+                            <button th:if="${!notif.read}" type="button" class="btn btn-outline btn-sm" style="padding:2px 8px;font-size:0.72rem;"
+                                    th:attr="data-mark-read=${notif.id}">Read</button>
+                        </div>
+                        <p class="text-muted" style="font-size:0.82rem;" th:text="${notif.message}">Message</p>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3 style="font-size:1.08rem;margin-bottom:12px;">Completed Trips</h3>
+                    <div th:if="${#lists.isEmpty(completedTrips)}" class="text-muted" style="font-size:0.88rem;">
+                        No completed deliveries yet.
+                    </div>
+                    <div style="display:grid;gap:10px;" th:if="${!#lists.isEmpty(completedTrips)}">
+                        <div th:each="done : ${completedTrips}" style="padding:12px;border-radius:10px;background:var(--bg-secondary);border:1px solid var(--border-subtle);">
+                            <div style="display:flex;justify-content:space-between;align-items:center;">
+                                <strong style="font-size:0.9rem;" th:text="${done.pickupLocation} + ' → ' + ${done.destination}">Route</strong>
+                                <span class="text-lime mono-num" style="font-weight:700;"
+                                      th:text="'₹' + ${#numbers.formatDecimal(done.expectedPayment, 1, 'COMMA', 0, 'POINT')}">₹0</span>
+                            </div>
+                            <div class="text-muted" style="font-size:0.8rem;margin-top:3px;" th:text="${done.title}">Goods</div>
+                            <a th:href="@{/loads/{id}(id=${done.id})}" class="text-lime" style="font-size:0.78rem;display:inline-block;margin-top:6px;">View Trip Log →</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<div th:replace="~{fragments/layout :: footer}"></div>
+</body>
+</html>

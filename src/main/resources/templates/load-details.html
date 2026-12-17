@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Load #' + ${load.id} + ' Details')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: navbar}"></div>
+
+<main class="container" style="padding:44px 24px 72px;">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <div style="margin-bottom:20px;">
+        <a th:href="@{/loads}" class="text-muted" style="font-size:0.9rem;display:inline-flex;align-items:center;gap:6px;">
+            <i data-lucide="arrow-left" style="width:15px;height:15px;"></i> Back to Marketplace
+        </a>
+    </div>
+
+    <!-- TOP ROUTE & PRICE HEADER -->
+    <div class="card" style="margin-bottom:24px;border-color:var(--border-lime);">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:18px;margin-bottom:18px;">
+            <div>
+                <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+                    <span class="badge" th:classappend="'badge-' + ${#strings.toLowerCase(load.status.name())}"
+                          th:text="${load.status.displayName}">Available</span>
+                    <span class="text-muted mono-num" style="font-size:0.86rem;" th:text="'Load #' + ${load.id}">#1</span>
+                    <span th:if="${matchEval != null}"
+                          th:class="${matchEval.eligible()} ? 'match-badge' : 'match-badge match-badge-muted'"
+                          th:text="${matchEval.score()} + '% Match'">90% Match</span>
+                </div>
+                <h1 style="font-size:clamp(1.6rem, 3vw, 2.2rem);margin-bottom:8px;" th:text="${load.title}">Load Title</h1>
+                <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:1.08rem;">
+                    <strong th:text="${load.pickupLocation}">Origin</strong>
+                    <span class="text-lime" style="display:inline-flex;align-items:center;gap:6px;">
+                        <span class="mono-num" th:text="${load.distanceKm.intValue()} + ' km'">0 km</span>
+                        <i data-lucide="arrow-right" style="width:16px;height:16px;"></i>
+                    </span>
+                    <strong th:text="${load.destination}">Destination</strong>
+                </div>
+            </div>
+
+            <div style="text-align:right;">
+                <span class="text-muted" style="font-size:0.82rem;display:block;">Offered Freight Payment</span>
+                <div class="load-price mono-num" style="font-size:2rem;"
+                     th:text="'₹' + ${#numbers.formatDecimal(load.expectedPayment, 1, 'COMMA', 0, 'POINT')}">₹0</div>
+                <span class="text-muted mono-num" style="font-size:0.82rem;" th:text="'Pickup Date: ' + ${load.pickupDate}">Date</span>
+            </div>
+        </div>
+
+        <!-- 5-STEP TRIP PROGRESS INDICATOR -->
+        <div class="trip-stepper" th:if="${load.status.name() != 'CANCELLED'}">
+            <div class="trip-step" th:classappend="${load.status.progressStep >= 1} ? 'done'">
+                <div class="trip-step-num">1</div>
+                <div style="font-size:0.8rem;font-weight:600;">Available</div>
+            </div>
+            <div class="trip-step" th:classappend="${load.status.progressStep > 2} ? 'done' : (${load.status.progressStep == 2} ? 'current')">
+                <div class="trip-step-num">2</div>
+                <div style="font-size:0.8rem;font-weight:600;">Accepted</div>
+            </div>
+            <div class="trip-step" th:classappend="${load.status.progressStep > 3} ? 'done' : (${load.status.progressStep == 3} ? 'current')">
+                <div class="trip-step-num">3</div>
+                <div style="font-size:0.8rem;font-weight:600;">Picked Up</div>
+            </div>
+            <div class="trip-step" th:classappend="${load.status.progressStep > 4} ? 'done' : (${load.status.progressStep == 4} ? 'current')">
+                <div class="trip-step-num">4</div>
+                <div style="font-size:0.8rem;font-weight:600;">In Transit</div>
+            </div>
+            <div class="trip-step" th:classappend="${load.status.progressStep >= 5} ? 'done current'">
+                <div class="trip-step-num">5</div>
+                <div style="font-size:0.8rem;font-weight:600;">Delivered</div>
+            </div>
+        </div>
+
+        <!-- ROLE-BASED ACTION CONTROLS -->
+        <div style="padding-top:16px;border-top:1px solid var(--border-subtle);display:flex;flex-wrap:wrap;gap:12px;align-items:center;">
+            <!-- Anonymous prompt -->
+            <div sec:authorize="isAnonymous()" th:if="${load.status.name() == 'AVAILABLE'}">
+                <a th:href="@{/login}" class="btn btn-primary">Sign In as Truck Owner to Accept Load</a>
+            </div>
+
+            <!-- Truck Owner: Accept Available Load -->
+            <div sec:authorize="hasRole('TRUCK_OWNER')" th:if="${load.status.name() == 'AVAILABLE'}" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+                <form th:if="${matchEval == null or matchEval.eligible()}" th:action="@{/loads/{id}/accept(id=${load.id})}" method="post">
+                    <button type="submit" class="btn btn-primary">
+                        <i data-lucide="check-circle" style="width:17px;height:17px;"></i> Accept This Load
+                    </button>
+                </form>
+                <span th:if="${matchEval != null and !matchEval.eligible()}" class="alert alert-warning" style="margin:0;padding:10px 14px;">
+                    <i data-lucide="alert-triangle" style="width:16px;height:16px;"></i>
+                    <span th:text="${matchEval.reason()}">Incompatible</span>
+                </span>
+            </div>
+
+            <!-- Assigned Truck Owner: Update Trip Status -->
+            <form th:if="${isAssignedDriver != null and isAssignedDriver and load.status.nextDriverStatus() != null}"
+                  th:action="@{/loads/{id}/status(id=${load.id})}" method="post"
+                  style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;width:100%;">
+                <input type="hidden" name="status" th:value="${load.status.nextDriverStatus().name()}">
+                <input type="text" name="locationNote" class="form-control" style="max-width:230px;" placeholder="Current location checkpoint">
+                <input type="text" name="remarks" class="form-control" style="max-width:280px;" placeholder="Delivery / transit remarks">
+                <button type="submit" class="btn btn-primary">
+                    Advance to <span th:text="${load.status.nextDriverStatus().displayName}">Next</span>
+                </button>
+            </form>
+
+            <!-- Business Owner Controls -->
+            <div th:if="${isBusinessOwner != null and isBusinessOwner}" style="display:flex;gap:10px;flex-wrap:wrap;">
+                <a th:if="${load.status.name() == 'AVAILABLE'}" th:href="@{/loads/{id}/edit(id=${load.id})}" class="btn btn-outline">Edit Load</a>
+                <form th:if="${load.status.name() == 'AVAILABLE' or load.status.name() == 'ACCEPTED'}"
+                      th:action="@{/loads/{id}/cancel(id=${load.id})}" method="post"
+                      onsubmit="return confirm('Cancel this load?');">
+                    <button type="submit" class="btn btn-warning">Cancel Load</button>
+                </form>
+                <form th:if="${load.status.name() == 'AVAILABLE' or load.status.name() == 'CANCELLED'}"
+                      th:action="@{/loads/{id}/delete(id=${load.id})}" method="post"
+                      onsubmit="return confirm('Permanently delete this load?');">
+                    <button type="submit" class="btn btn-danger">Delete Load</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- SPECIFICATION + PARTICIPANTS GRID -->
+    <div class="split-grid" style="align-items:start;margin-bottom:24px;">
+        <div class="card">
+            <h2 style="font-size:1.2rem;margin-bottom:14px;">Cargo &amp; Vehicle Requirements</h2>
+            <div class="load-meta-grid" style="margin-bottom:16px;">
+                <div class="load-meta-item">
+                    <span class="load-meta-label">Required Vehicle</span>
+                    <strong th:text="${load.requiredVehicleType.displayName}">Vehicle</strong>
+                </div>
+                <div class="load-meta-item">
+                    <span class="load-meta-label">Cargo Weight</span>
+                    <strong class="mono-num" th:text="${load.goodsWeightTons} + ' Tons'">Tons</strong>
+                </div>
+                <div class="load-meta-item">
+                    <span class="load-meta-label">Fuel Saved Estimate</span>
+                    <strong class="text-lime mono-num" th:text="${load.estimatedFuelSavedLiters} + ' Liters'">Liters</strong>
+                </div>
+                <div class="load-meta-item">
+                    <span class="load-meta-label">CO₂ Prevented</span>
+                    <strong class="text-lime-soft mono-num" th:text="${load.estimatedCo2SavedKg} + ' kg'">kg</strong>
+                </div>
+            </div>
+            <div style="margin-bottom:14px;">
+                <div class="text-muted" style="font-size:0.8rem;margin-bottom:4px;">Goods Description</div>
+                <p th:text="${load.goodsDescription}">Description</p>
+            </div>
+            <div th:if="${load.additionalInstructions != null and !#strings.isEmpty(load.additionalInstructions)}">
+                <div class="text-muted" style="font-size:0.8rem;margin-bottom:4px;">Special Instructions</div>
+                <p class="text-warning" style="font-size:0.92rem;" th:text="${load.additionalInstructions}">Instructions</p>
+            </div>
+        </div>
+
+        <div style="display:grid;gap:18px;">
+            <div class="card">
+                <h2 style="font-size:1.15rem;margin-bottom:12px;">Shipper / Business Details</h2>
+                <div style="font-weight:700;font-size:1.05rem;" th:text="${load.businessOwner.companyName}">Company</div>
+                <div class="text-muted" style="font-size:0.9rem;margin-top:4px;">
+                    Contact: <span style="color:var(--text-main);" th:text="${load.businessOwner.fullName}">Name</span>
+                </div>
+                <div class="text-muted" style="font-size:0.9rem;">
+                    Phone: <span style="color:var(--text-main);" th:text="${load.businessOwner.phone}">Phone</span>
+                </div>
+                <div class="text-muted" style="font-size:0.9rem;" th:if="${load.businessOwner.city != null}">
+                    Base City: <span th:text="${load.businessOwner.city}">City</span>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2 style="font-size:1.15rem;margin-bottom:12px;">Assigned Truck &amp; Operator</h2>
+                <div th:if="${load.assignedTruckOwner == null}" class="text-muted" style="font-size:0.9rem;">
+                    No truck assigned yet. Open for matching truck owners.
+                </div>
+                <div th:if="${load.assignedTruckOwner != null}">
+                    <div style="font-weight:700;font-size:1.05rem;" th:text="${load.assignedTruckOwner.fullName}">Driver</div>
+                    <div class="text-muted" style="font-size:0.9rem;margin-top:4px;">
+                        Phone: <span style="color:var(--text-main);" th:text="${load.assignedTruckOwner.phone}">Phone</span>
+                    </div>
+                    <div th:if="${assignedTruck != null}" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border-subtle);font-size:0.88rem;">
+                        <div>Registration: <strong class="text-lime" th:text="${assignedTruck.registrationNumber}">Reg</strong></div>
+                        <div class="text-muted">Vehicle: <span th:text="${assignedTruck.vehicleType.displayName}">Type</span> (<span th:text="${assignedTruck.capacityTons} + 'T'">cap</span>)</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TRIP HISTORY TIMELINE -->
+    <div class="card">
+        <h2 style="font-size:1.2rem;margin-bottom:16px;">Trip Activity &amp; Audit Trail</h2>
+        <div th:if="${#lists.isEmpty(tripHistory)}" class="text-muted">No milestones recorded yet.</div>
+        <div style="display:grid;gap:12px;" th:if="${!#lists.isEmpty(tripHistory)}">
+            <div th:each="h : ${tripHistory}" style="padding:14px;border-radius:12px;background:var(--bg-secondary);border:1px solid var(--border-subtle);display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+                <div>
+                    <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+                        <span class="badge" th:classappend="'badge-' + ${#strings.toLowerCase(h.newStatus.name())}" th:text="${h.newStatus.displayName}">Status</span>
+                        <strong th:text="${h.locationNote != null ? h.locationNote : ''}">Location</strong>
+                    </div>
+                    <div class="text-muted" style="font-size:0.86rem;" th:text="${h.remarks}">Remarks</div>
+                </div>
+                <div class="text-muted" style="font-size:0.8rem;text-align:right;">
+                    <div th:text="${#temporals.format(h.createdAt, 'dd MMM yyyy, HH:mm')}">Date</div>
+                    <div th:text="'By ' + ${h.updatedBy.fullName}">User</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<div th:replace="~{fragments/layout :: footer}"></div>
+</body>
+</html>

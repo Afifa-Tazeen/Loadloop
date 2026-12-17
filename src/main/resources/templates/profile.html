@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Profile & Fleet Settings')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: navbar}"></div>
+
+<div class="app-shell">
+    <div th:replace="~{fragments/layout :: sidebar('profile')}"></div>
+
+    <main class="workspace-main">
+        <div th:replace="~{fragments/layout :: alerts}"></div>
+
+        <div style="max-width:840px;">
+            <div class="section-kicker" style="margin-bottom:8px;">Account Settings</div>
+            <h1 style="font-size:1.95rem;margin-bottom:6px;">Profile &amp; Fleet Management</h1>
+            <p class="text-muted" style="margin-bottom:24px;">Keep your contact details, truck location, and return corridor up to date for higher match scores.</p>
+
+            <div class="card">
+                <form th:action="@{/profile}" th:object="${profileForm}" method="post">
+                    <h2 style="font-size:1.15rem;margin-bottom:14px;color:var(--accent-lime);">Personal &amp; Contact Information</h2>
+                    <div class="form-grid" style="margin-bottom:24px;">
+                        <div class="form-group">
+                            <label class="form-label" for="fullName">Full Name</label>
+                            <input type="text" id="fullName" th:field="*{fullName}" class="form-control" required>
+                            <span class="field-error" th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}"></span>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="email">Email Address</label>
+                            <input type="email" id="email" th:field="*{email}" class="form-control" readonly style="opacity:0.75;cursor:not-allowed;">
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="phone">Phone Number</label>
+                            <input type="text" id="phone" th:field="*{phone}" class="form-control" required>
+                            <span class="field-error" th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}"></span>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="city">Base City</label>
+                            <input type="text" id="city" th:field="*{city}" class="form-control">
+                        </div>
+
+                        <div class="form-group full">
+                            <label class="form-label" for="companyName"
+                                   th:text="${user.role.name() == 'BUSINESS_OWNER'} ? 'Company Name *' : 'Fleet / Transport Company Name'">Company Name</label>
+                            <input type="text" id="companyName" th:field="*{companyName}" class="form-control">
+                            <span class="field-error" th:if="${#fields.hasErrors('companyName')}" th:errors="*{companyName}"></span>
+                        </div>
+
+                        <div class="form-group full">
+                            <label class="form-label" for="bio">About / Logistics Bio</label>
+                            <textarea id="bio" th:field="*{bio}" rows="2" class="form-control" placeholder="Routes covered, cargo specialties..."></textarea>
+                        </div>
+                    </div>
+
+                    <!-- Truck Owner Fleet Section -->
+                    <div th:if="${user.role.name() == 'TRUCK_OWNER'}" style="padding-top:20px;border-top:1px solid var(--border-subtle);margin-bottom:24px;">
+                        <h2 style="font-size:1.15rem;margin-bottom:14px;color:var(--accent-lime);">Truck Specifications &amp; Availability</h2>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label class="form-label" for="registrationNumber">Truck Registration Number *</label>
+                                <input type="text" id="registrationNumber" th:field="*{registrationNumber}" class="form-control" required>
+                                <span class="field-error" th:if="${#fields.hasErrors('registrationNumber')}" th:errors="*{registrationNumber}"></span>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label" for="vehicleType">Vehicle Type *</label>
+                                <select id="vehicleType" th:field="*{vehicleType}" class="form-control" required>
+                                    <option th:each="vt : ${vehicleTypes}" th:value="${vt}" th:text="${vt.displayName}"></option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label" for="capacityTons">Payload Capacity (Tons)</label>
+                                <input type="number" step="0.5" min="0.5" max="100" id="capacityTons" th:field="*{capacityTons}" class="form-control" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label" for="currentLocation">Current Truck City</label>
+                                <input type="text" id="currentLocation" th:field="*{currentLocation}" class="form-control" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label" for="preferredDestination">Preferred Return Destination</label>
+                                <input type="text" id="preferredDestination" th:field="*{preferredDestination}" class="form-control" placeholder="e.g., Bengaluru">
+                            </div>
+
+                            <div class="form-group" style="justify-content:center;">
+                                <label class="form-label">Fleet Availability Status</label>
+                                <label style="display:flex;align-items:center;gap:10px;cursor:pointer;padding:10px 14px;background:var(--bg-primary);border:1px solid var(--border-subtle);border-radius:10px;">
+                                    <input type="checkbox" th:field="*{available}" style="width:18px;height:18px;accent-color:var(--accent-lime);">
+                                    <span>Available for Return Load Matches</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-lg">
+                        <i data-lucide="save" style="width:17px;height:17px;"></i> Save Profile Changes
+                    </button>
+                </form>
+            </div>
+        </div>
+    </main>
+</div>
+
+<div th:replace="~{fragments/layout :: footer}"></div>
+</body>
+</html>

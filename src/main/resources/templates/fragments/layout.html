@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head th:fragment="head(pageTitle)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="_csrf" th:if="${_csrf != null}" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:if="${_csrf != null}" th:content="${_csrf.headerName}">
+    <title th:text="${pageTitle} + ' | LoadLoop'">LoadLoop</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/loadloop.css}">
+    <script src="https://unpkg.com/lucide@latest" defer></script>
+    <script th:src="@{/js/loadloop.js}" defer></script>
+</head>
+
+<body>
+<!-- TOP NAVBAR -->
+<header class="navbar" th:fragment="navbar">
+    <div class="container navbar-inner">
+        <a th:href="@{/}" class="brand">
+            <span class="brand-mark">
+                <i data-lucide="repeat" style="width:20px;height:20px;"></i>
+            </span>
+            <span>
+                LOAD<span class="text-lime">LOOP</span>
+                <span class="brand-tagline">Don't Return Empty</span>
+            </span>
+        </a>
+
+        <nav class="nav-links" id="primaryNavLinks">
+            <a th:href="@{/}" class="nav-link" th:classappend="${currentPath == '/'} ? 'active'">Home</a>
+            <a th:href="@{/loads}" class="nav-link" th:classappend="${#strings.startsWith(currentPath, '/loads') and currentPath != '/loads/post'} ? 'active'">Load Marketplace</a>
+            <a sec:authorize="hasRole('TRUCK_OWNER')" th:href="@{/owner/dashboard}" class="nav-link"
+               th:classappend="${#strings.startsWith(currentPath, '/owner')} ? 'active'">Truck Dashboard</a>
+            <a sec:authorize="hasRole('BUSINESS_OWNER')" th:href="@{/business/dashboard}" class="nav-link"
+               th:classappend="${#strings.startsWith(currentPath, '/business')} ? 'active'">Business Dashboard</a>
+            <a sec:authorize="hasRole('BUSINESS_OWNER')" th:href="@{/loads/post}" class="nav-link"
+               th:classappend="${currentPath == '/loads/post'} ? 'active'">Post a Load</a>
+            <a sec:authorize="isAuthenticated()" th:href="@{/profile}" class="nav-link"
+               th:classappend="${currentPath == '/profile'} ? 'active'">Profile</a>
+        </nav>
+
+        <div class="nav-actions">
+            <div sec:authorize="isAnonymous()" class="nav-actions nav-actions-desktop">
+                <a th:href="@{/login}" class="btn btn-outline btn-sm">Sign In</a>
+                <a th:href="@{/register}" class="btn btn-primary btn-sm">Get Started</a>
+            </div>
+
+            <div sec:authorize="isAuthenticated()" class="nav-actions nav-actions-desktop">
+                <a th:href="@{/dashboard}" class="notif-pill" title="Unread notifications">
+                    <i data-lucide="bell" style="width:15px;height:15px;color:var(--accent-lime);"></i>
+                    <span class="notif-badge js-unread-count" th:text="${unreadCount}">0</span>
+                </a>
+                <form th:action="@{/logout}" method="post" style="display:inline;">
+                    <button type="submit" class="btn btn-outline btn-sm">
+                        <i data-lucide="log-out" style="width:15px;height:15px;"></i>
+                        Logout
+                    </button>
+                </form>
+            </div>
+
+            <button type="button" class="nav-toggle" id="mobileNavToggle" aria-label="Toggle Menu">
+                <i data-lucide="menu" style="width:20px;height:20px;"></i>
+            </button>
+        </div>
+    </div>
+</header>
+
+<!-- DASHBOARD SIDEBAR -->
+<aside class="sidebar" id="dashboardSidebar" th:fragment="sidebar(activeTab)">
+    <div>
+        <div class="sidebar-user-card" th:if="${loggedUser != null}">
+            <div class="sidebar-role-badge">
+                <i data-lucide="shield-check" style="width:13px;height:13px;"></i>
+                <span th:text="${loggedUser.role.displayName}">Role</span>
+            </div>
+            <div class="font-display" style="font-weight:700;font-size:1.05rem;" th:text="${loggedUser.fullName}">User Name</div>
+            <div class="text-muted" style="font-size:0.8rem;word-break:break-all;" th:text="${loggedUser.username}">email</div>
+        </div>
+
+        <nav class="sidebar-nav">
+            <a sec:authorize="hasRole('TRUCK_OWNER')" th:href="@{/owner/dashboard}"
+               class="sidebar-link" th:classappend="${activeTab == 'dashboard'} ? 'active'">
+                <span class="sidebar-link-main"><i data-lucide="layout-dashboard" style="width:18px;height:18px;"></i> Owner Dashboard</span>
+            </a>
+            <a sec:authorize="hasRole('BUSINESS_OWNER')" th:href="@{/business/dashboard}"
+               class="sidebar-link" th:classappend="${activeTab == 'dashboard'} ? 'active'">
+                <span class="sidebar-link-main"><i data-lucide="layout-dashboard" style="width:18px;height:18px;"></i> Business Dashboard</span>
+            </a>
+            <a sec:authorize="hasRole('BUSINESS_OWNER')" th:href="@{/loads/post}"
+               class="sidebar-link" th:classappend="${activeTab == 'post'} ? 'active'">
+                <span class="sidebar-link-main"><i data-lucide="plus-circle" style="width:18px;height:18px;"></i> Post New Load</span>
+            </a>
+            <a th:href="@{/loads}"
+               class="sidebar-link" th:classappend="${activeTab == 'marketplace'} ? 'active'">
+                <span class="sidebar-link-main"><i data-lucide="package-search" style="width:18px;height:18px;"></i> Load Marketplace</span>
+            </a>
+            <a th:href="@{/profile}"
+               class="sidebar-link" th:classappend="${activeTab == 'profile'} ? 'active'">
+                <span class="sidebar-link-main"><i data-lucide="user-cog" style="width:18px;height:18px;"></i> Profile &amp; Fleet</span>
+            </a>
+        </nav>
+    </div>
+
+    <div>
+        <div class="card" style="padding:16px;background:rgba(198,255,77,0.06);border-color:var(--border-lime);margin-bottom:14px;">
+            <div style="font-size:0.82rem;font-weight:600;color:var(--accent-lime);margin-bottom:4px;">Zero Empty Miles</div>
+            <div class="text-muted" style="font-size:0.78rem;">Every matched return load cuts wasted diesel and CO₂ emissions.</div>
+        </div>
+        <form th:action="@{/logout}" method="post">
+            <button type="submit" class="btn btn-outline btn-block btn-sm">
+                <i data-lucide="log-out" style="width:15px;height:15px;"></i> Sign Out
+            </button>
+        </form>
+    </div>
+</aside>
+
+<!-- FLASH ALERTS -->
+<div th:fragment="alerts">
+    <div th:if="${successMessage}" class="alert alert-success">
+        <i data-lucide="check-circle-2" style="width:18px;height:18px;flex-shrink:0;"></i>
+        <span th:text="${successMessage}">Success</span>
+    </div>
+    <div th:if="${errorMessage}" class="alert alert-error">
+        <i data-lucide="alert-triangle" style="width:18px;height:18px;flex-shrink:0;"></i>
+        <span th:text="${errorMessage}">Error</span>
+    </div>
+</div>
+
+<!-- FOOTER -->
+<footer class="footer" th:fragment="footer">
+    <div class="container">
+        <div class="footer-grid">
+            <div>
+                <a th:href="@{/}" class="brand" style="margin-bottom:14px;">
+                    <span class="brand-mark"><i data-lucide="repeat" style="width:18px;height:18px;"></i></span>
+                    <span>LOAD<span class="text-lime">LOOP</span></span>
+                </a>
+                <p class="text-muted" style="font-size:0.9rem;max-width:340px;">
+                    Intelligent return-trip truck-load matching that eliminates empty miles, boosts carrier profits, and lowers freight emissions.
+                </p>
+            </div>
+            <div>
+                <h4 style="margin-bottom:14px;font-size:0.96rem;">Platform</h4>
+                <div style="display:flex;flex-direction:column;gap:9px;font-size:0.88rem;" class="text-muted">
+                    <a th:href="@{/}">Home</a>
+                    <a th:href="@{/loads}">Load Marketplace</a>
+                    <a th:href="@{/register}">Register Fleet / Business</a>
+                    <a th:href="@{/login}">Sign In</a>
+                </div>
+            </div>
+            <div>
+                <h4 style="margin-bottom:14px;font-size:0.96rem;">Solutions</h4>
+                <div style="display:flex;flex-direction:column;gap:9px;font-size:0.88rem;" class="text-muted">
+                    <a th:href="@{/owner/dashboard}">Truck Owner Console</a>
+                    <a th:href="@{/business/dashboard}">Business Shipper Hub</a>
+                    <a th:href="@{/loads/post}">Post Freight Requirement</a>
+                    <a th:href="@{/profile}">Fleet Profile</a>
+                </div>
+            </div>
+            <div>
+                <h4 style="margin-bottom:14px;font-size:0.96rem;">Contact Dispatch</h4>
+                <div style="display:flex;flex-direction:column;gap:9px;font-size:0.88rem;" class="text-muted">
+                    <span>dispatch@loadloop.io</span>
+                    <span>+91 22 4890 7700</span>
+                    <span>Logistics Tech Hub, Pune &amp; Bengaluru</span>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <span>&copy; 2026 LoadLoop Logistics Technologies. Don't Return Empty. Keep Business Moving.</span>
+            <span>Built with Spring Boot, Thymeleaf &amp; MySQL</span>
+        </div>
+    </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Load Marketplace')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: navbar}"></div>
+
+<main class="container" style="padding:44px 24px 72px;">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:16px;margin-bottom:28px;">
+        <div>
+            <div class="section-kicker" style="margin-bottom:8px;">Real-Time Freight Exchange</div>
+            <h1 style="font-size:clamp(1.8rem, 3vw, 2.4rem);">Load <span class="text-lime">Marketplace</span></h1>
+            <p class="text-muted">Only open, unclaimed loads are displayed here. Truck Owners see personalized match scores.</p>
+        </div>
+        <a sec:authorize="hasRole('BUSINESS_OWNER')" th:href="@{/loads/post}" class="btn btn-primary">
+            <i data-lucide="plus-circle" style="width:17px;height:17px;"></i> Post New Load
+        </a>
+    </div>
+
+    <!-- SEARCH & FILTER BAR -->
+    <div class="card" style="margin-bottom:28px;">
+        <form th:action="@{/loads}" method="get" class="form-grid" style="grid-template-columns:repeat(auto-fit, minmax(190px, 1fr));align-items:end;">
+            <div class="form-group">
+                <label class="form-label" for="pickup">Pickup Location</label>
+                <input type="text" id="pickup" name="pickup" th:value="${filterPickup}" class="form-control" placeholder="e.g., Pune, Mumbai">
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="destination">Destination</label>
+                <input type="text" id="destination" name="destination" th:value="${filterDestination}" class="form-control" placeholder="e.g., Bengaluru, Delhi">
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="vehicleType">Vehicle Type</label>
+                <select id="vehicleType" name="vehicleType" class="form-control">
+                    <option value="">All Truck Types</option>
+                    <option th:each="vt : ${vehicleTypes}" th:value="${vt}" th:text="${vt.displayName}"
+                            th:selected="${filterVehicleType == vt}"></option>
+                </select>
+            </div>
+            <div style="display:flex;gap:10px;">
+                <button type="submit" class="btn btn-primary" style="flex:1;">
+                    <i data-lucide="search" style="width:16px;height:16px;"></i> Search
+                </button>
+                <a th:href="@{/loads}" class="btn btn-outline">Clear</a>
+            </div>
+        </form>
+    </div>
+
+    <!-- EMPTY STATE -->
+    <div th:if="${#lists.isEmpty(loadCards)}" class="card" style="text-align:center;padding:48px 24px;">
+        <i data-lucide="package-open" style="width:42px;height:42px;color:var(--accent-lime);margin:0 auto 12px;"></i>
+        <h3 style="margin-bottom:8px;">No Matching Available Loads Found</h3>
+        <p class="text-muted" style="margin-bottom:18px;">Try broadening your pickup city, destination, or vehicle type filter.</p>
+        <a th:href="@{/loads}" class="btn btn-outline">Show All Open Loads</a>
+    </div>
+
+    <!-- MARKETPLACE CARDS -->
+    <div class="loads-grid" th:if="${!#lists.isEmpty(loadCards)}">
+        <div class="load-card" th:each="card : ${loadCards}">
+            <div>
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;">
+                    <span class="badge badge-available" th:text="${card.load().status.displayName}">Available</span>
+                    <span sec:authorize="hasRole('TRUCK_OWNER')"
+                          th:class="${card.eligible()} ? 'match-badge' : 'match-badge match-badge-muted'"
+                          th:text="${card.matchScore()} + '% Match'">85% Match</span>
+                    <span sec:authorize="!hasRole('TRUCK_OWNER')" class="text-muted mono-num" style="font-size:0.8rem;"
+                          th:text="'Pickup ' + ${card.load().pickupDate}">Date</span>
+                </div>
+
+                <div class="route-banner" style="margin-bottom:14px;">
+                    <span class="route-city" th:text="${card.load().pickupLocation}">Pickup</span>
+                    <span class="route-arrow">
+                        <span class="mono-num" th:text="${card.load().distanceKm.intValue()} + ' km'">0 km</span>
+                        <i data-lucide="arrow-right" style="width:15px;height:15px;"></i>
+                    </span>
+                    <span class="route-city" th:text="${card.load().destination}">Destination</span>
+                </div>
+
+                <h3 style="font-size:1.1rem;margin-bottom:6px;" th:text="${card.load().title}">Load Title</h3>
+                <p class="text-muted" style="font-size:0.86rem;margin-bottom:14px;"
+                   th:text="${#strings.abbreviate(card.load().goodsDescription, 105)}">Goods Description</p>
+
+                <div class="load-meta-grid">
+                    <div class="load-meta-item">
+                        <span class="load-meta-label">Vehicle Required</span>
+                        <strong th:text="${card.load().requiredVehicleType.displayName}">Vehicle</strong>
+                    </div>
+                    <div class="load-meta-item">
+                        <span class="load-meta-label">Goods Weight</span>
+                        <strong class="mono-num" th:text="${card.load().goodsWeightTons} + ' Tons'">Tons</strong>
+                    </div>
+                    <div class="load-meta-item">
+                        <span class="load-meta-label">Pickup Date</span>
+                        <strong class="mono-num" th:text="${card.load().pickupDate}">Date</strong>
+                    </div>
+                    <div class="load-meta-item">
+                        <span class="load-meta-label">Eco Impact</span>
+                        <strong class="text-lime-soft mono-num" th:text="${card.load().estimatedFuelSavedLiters.intValue()} + ' L Saved'">L</strong>
+                    </div>
+                </div>
+
+                <p sec:authorize="hasRole('TRUCK_OWNER')" class="text-muted" style="font-size:0.79rem;margin-top:10px;"
+                   th:text="${card.matchReason()}">Match info</p>
+            </div>
+
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding-top:14px;border-top:1px solid var(--border-subtle);">
+                <div>
+                    <span class="text-muted" style="font-size:0.74rem;display:block;">Offered Payment</span>
+                    <span class="load-price mono-num"
+                          th:text="'₹' + ${#numbers.formatDecimal(card.load().expectedPayment, 1, 'COMMA', 0, 'POINT')}">₹0</span>
+                </div>
+                <div style="display:flex;gap:8px;">
+                    <a th:href="@{/loads/{id}(id=${card.load().id})}" class="btn btn-outline btn-sm">View Details</a>
+                    <form sec:authorize="hasRole('TRUCK_OWNER')" th:if="${card.eligible()}"
+                          th:action="@{/loads/{id}/accept(id=${card.load().id})}" method="post" style="display:inline;">
+                        <button type="submit" class="btn btn-primary btn-sm">Accept Load</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<div th:replace="~{fragments/layout :: footer}"></div>
+</body>
+</html>

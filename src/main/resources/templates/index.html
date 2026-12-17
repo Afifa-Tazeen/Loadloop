@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Every Return Trip Deserves a Load')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: navbar}"></div>
+
+<!-- HERO SECTION -->
+<section class="hero">
+    <div class="hero-bg"></div>
+    <div class="container hero-grid">
+        <div>
+            <div class="section-kicker">
+                <span class="live-dot"></span>
+                Live Return-Load Network
+            </div>
+            <h1 class="hero-title">
+                Every Return Trip <span class="text-lime">Deserves a Load.</span>
+            </h1>
+            <p class="hero-desc">
+                Don't Return Empty. Keep Business Moving. LoadLoop connects commercial truck owners with nearby verified shippers so return journeys generate revenue instead of burning empty fuel.
+            </p>
+            <div class="hero-cta-row">
+                <a sec:authorize="isAnonymous()" th:href="@{/register}" class="btn btn-primary btn-lg">
+                    Get Started
+                    <i data-lucide="arrow-right" style="width:18px;height:18px;"></i>
+                </a>
+                <a sec:authorize="isAuthenticated()" th:href="@{/dashboard}" class="btn btn-primary btn-lg">
+                    Open Dashboard
+                    <i data-lucide="arrow-right" style="width:18px;height:18px;"></i>
+                </a>
+                <a th:href="@{/loads}" class="btn btn-outline btn-lg">
+                    <i data-lucide="compass" style="width:18px;height:18px;color:var(--accent-lime);"></i>
+                    Explore Loads
+                </a>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:22px;color:var(--text-muted);font-size:0.88rem;">
+                <span style="display:inline-flex;align-items:center;gap:7px;">
+                    <i data-lucide="shield-check" style="width:16px;height:16px;color:var(--accent-lime);"></i> Atomic Lock Dispatch
+                </span>
+                <span style="display:inline-flex;align-items:center;gap:7px;">
+                    <i data-lucide="zap" style="width:16px;height:16px;color:var(--accent-lime);"></i> Smart Route Scoring
+                </span>
+                <span style="display:inline-flex;align-items:center;gap:7px;">
+                    <i data-lucide="leaf" style="width:16px;height:16px;color:var(--accent-lime);"></i> Verified CO₂ Savings
+                </span>
+            </div>
+        </div>
+
+        <!-- LIVE TELEMETRY & ANIMATED DB STATS -->
+        <div class="hero-telemetry">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                <span class="font-display" style="font-weight:700;font-size:1.05rem;">Network Telemetry</span>
+                <span class="badge badge-available"><span class="live-dot"></span> Live MySQL Sync</span>
+            </div>
+            <p class="text-muted" style="font-size:0.84rem;">Real-time fleet capacity and active return-trip demand.</p>
+
+            <div class="hero-kpi-grid">
+                <div class="hero-kpi-box">
+                    <div class="text-muted" style="font-size:0.78rem;margin-bottom:6px;">Available Trucks</div>
+                    <div class="stat-value text-lime" th:attr="data-counter=${stats.availableTrucks()}" data-decimals="0">0</div>
+                    <div class="text-muted" style="font-size:0.74rem;margin-top:4px;">Ready for dispatch</div>
+                </div>
+                <div class="hero-kpi-box">
+                    <div class="text-muted" style="font-size:0.78rem;margin-bottom:6px;">Active Loads</div>
+                    <div class="stat-value" th:attr="data-counter=${stats.activeLoads()}" data-decimals="0">0</div>
+                    <div class="text-muted" style="font-size:0.74rem;margin-top:4px;">Open marketplace</div>
+                </div>
+                <div class="hero-kpi-box">
+                    <div class="text-muted" style="font-size:0.78rem;margin-bottom:6px;">Successful Matches</div>
+                    <div class="stat-value" th:attr="data-counter=${stats.successfulMatches()}" data-decimals="0">0</div>
+                    <div class="text-muted" style="font-size:0.74rem;margin-top:4px;">Trips fulfilled</div>
+                </div>
+                <div class="hero-kpi-box">
+                    <div class="text-muted" style="font-size:0.78rem;margin-bottom:6px;">Fuel Saved</div>
+                    <div class="stat-value text-lime-soft" th:attr="data-counter=${stats.fuelSavedLiters()}" data-decimals="0" data-suffix=" L">0 L</div>
+                    <div class="text-muted" style="font-size:0.74rem;margin-top:4px;">Eliminated deadhead</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- HOW LOADLOOP WORKS -->
+<section class="section-pad" style="background:var(--bg-secondary);border-top:1px solid var(--border-subtle);border-bottom:1px solid var(--border-subtle);">
+    <div class="container">
+        <div class="section-header">
+            <span class="section-kicker">Workflow</span>
+            <h2 class="section-title">How <span class="text-lime">LoadLoop</span> Works</h2>
+            <p class="section-subtitle">From cargo posting to proof of delivery in four automated, race-safe steps.</p>
+        </div>
+        <div class="grid-4">
+            <div class="card card-hover">
+                <div class="feature-icon-box"><i data-lucide="package-plus"></i></div>
+                <h3 style="margin-bottom:8px;font-size:1.12rem;">1. Post Freight</h3>
+                <p class="text-muted" style="font-size:0.9rem;">Businesses publish pickup city, destination, payload weight, truck type, and offered freight rate.</p>
+            </div>
+            <div class="card card-hover">
+                <div class="feature-icon-box"><i data-lucide="cpu"></i></div>
+                <h3 style="margin-bottom:8px;font-size:1.12rem;">2. Smart Match</h3>
+                <p class="text-muted" style="font-size:0.9rem;">LoadLoop scores available return trucks by city alignment, vehicle compatibility, and payload fit.</p>
+            </div>
+            <div class="card card-hover">
+                <div class="feature-icon-box"><i data-lucide="lock"></i></div>
+                <h3 style="margin-bottom:8px;font-size:1.12rem;">3. Lock &amp; Dispatch</h3>
+                <p class="text-muted" style="font-size:0.9rem;">Truck owners accept with one click. Database locking guarantees zero duplicate bookings.</p>
+            </div>
+            <div class="card card-hover">
+                <div class="feature-icon-box"><i data-lucide="map-pin"></i></div>
+                <h3 style="margin-bottom:8px;font-size:1.12rem;">4. Track Delivery</h3>
+                <p class="text-muted" style="font-size:0.9rem;">Real-time milestone updates from Picked Up to In Transit and Delivered notify both parties instantly.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- DUAL BENEFITS SECTION -->
+<section class="section-pad">
+    <div class="container split-grid">
+        <div>
+            <img th:src="@{/images/warehouse-ops.jpg}" alt="Smart freight loading hub" class="showcase-img">
+        </div>
+        <div style="display:flex;flex-direction:column;gap:20px;">
+            <div>
+                <span class="section-kicker">Two-Sided Value</span>
+                <h2 class="section-title">Built for Carriers <span class="text-lime">&amp; Shippers</span></h2>
+            </div>
+
+            <div class="card">
+                <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
+                    <i data-lucide="truck" style="color:var(--accent-lime);"></i>
+                    <h3 style="font-size:1.15rem;">For Truck Owners</h3>
+                </div>
+                <ul style="list-style:none;display:grid;gap:8px;color:var(--text-muted);font-size:0.92rem;">
+                    <li>• Turn empty return legs into high-margin revenue</li>
+                    <li>• Filter loads by pickup city, corridor, and truck class</li>
+                    <li>• Track earnings, completed trips, and diesel savings</li>
+                </ul>
+            </div>
+
+            <div class="card">
+                <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
+                    <i data-lucide="building-2" style="color:var(--accent-lime);"></i>
+                    <h3 style="font-size:1.15rem;">For Businesses</h3>
+                </div>
+                <ul style="list-style:none;display:grid;gap:8px;color:var(--text-muted);font-size:0.92rem;">
+                    <li>• Lower shipping costs by tapping already-moving return fleets</li>
+                    <li>• Instant notifications when a verified truck accepts your load</li>
+                    <li>• Live 5-stage shipment milestone visibility until delivery</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- FEATURED AVAILABLE LOADS -->
+<section class="section-pad" style="background:var(--bg-secondary);border-top:1px solid var(--border-subtle);border-bottom:1px solid var(--border-subtle);">
+    <div class="container">
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:16px;margin-bottom:36px;">
+            <div>
+                <span class="section-kicker">Live Marketplace</span>
+                <h2 class="section-title" style="margin-bottom:4px;">Featured <span class="text-lime">Available Loads</span></h2>
+                <p class="text-muted">Active freight opportunities pulled directly from the LoadLoop database.</p>
+            </div>
+            <a th:href="@{/loads}" class="btn btn-outline">
+                View All Loads <i data-lucide="arrow-up-right" style="width:16px;height:16px;"></i>
+            </a>
+        </div>
+
+        <div class="loads-grid" th:if="${!#lists.isEmpty(featuredLoads)}">
+            <div class="load-card" th:each="load : ${featuredLoads}">
+                <div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                        <span class="badge badge-available" th:text="${load.status.displayName}">Available</span>
+                        <span class="text-muted mono-num" style="font-size:0.8rem;" th:text="'Pickup: ' + ${load.pickupDate}">Date</span>
+                    </div>
+                    <div class="route-banner" style="margin-bottom:14px;">
+                        <span class="route-city" th:text="${load.pickupLocation}">Origin</span>
+                        <span class="route-arrow">
+                            <span class="mono-num" th:text="${load.distanceKm.intValue()} + ' km'">0 km</span>
+                            <i data-lucide="arrow-right" style="width:15px;height:15px;"></i>
+                        </span>
+                        <span class="route-city" th:text="${load.destination}">Destination</span>
+                    </div>
+                    <h3 style="font-size:1.08rem;margin-bottom:6px;" th:text="${load.title}">Load Title</h3>
+                    <p class="text-muted" style="font-size:0.86rem;margin-bottom:14px;"
+                       th:text="${#strings.abbreviate(load.goodsDescription, 95)}">Description</p>
+                    <div class="load-meta-grid">
+                        <div class="load-meta-item">
+                            <span class="load-meta-label">Vehicle Required</span>
+                            <strong th:text="${load.requiredVehicleType.displayName}">20ft</strong>
+                        </div>
+                        <div class="load-meta-item">
+                            <span class="load-meta-label">Payload Weight</span>
+                            <strong class="mono-num" th:text="${load.goodsWeightTons} + ' Tons'">9.5 Tons</strong>
+                        </div>
+                    </div>
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:center;padding-top:14px;border-top:1px solid var(--border-subtle);">
+                    <div>
+                        <span class="text-muted" style="font-size:0.75rem;display:block;">Offered Rate</span>
+                        <span class="load-price mono-num" th:text="'₹' + ${#numbers.formatDecimal(load.expectedPayment, 1, 'COMMA', 0, 'POINT')}">₹34,500</span>
+                    </div>
+                    <a th:href="@{/loads/{id}(id=${load.id})}" class="btn btn-primary btn-sm">View Details</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- SUSTAINABILITY IMPACT -->
+<section class="section-pad">
+    <div class="container split-grid">
+        <div>
+            <span class="section-kicker">Green Freight</span>
+            <h2 class="section-title">Cut Empty Miles. <span class="text-lime">Slash Carbon Emissions.</span></h2>
+            <p class="text-muted" style="margin-bottom:24px;">
+                Nearly 30% of commercial highway freight trips run empty on the return leg. LoadLoop turns wasted diesel into measurable sustainability gains for every matched corridor.
+            </p>
+            <div class="stats-grid" style="margin-bottom:0;">
+                <div class="stat-card">
+                    <div class="stat-label">Platform Fuel Saved</div>
+                    <div class="stat-value text-lime" th:attr="data-counter=${stats.fuelSavedLiters()}" data-decimals="0" data-suffix=" L">0 L</div>
+                    <div class="stat-sub">Across matched return runs</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">CO₂ Prevented</div>
+                    <div class="stat-value text-lime-soft" th:attr="data-counter=${stats.co2SavedKg()}" data-decimals="0" data-suffix=" kg">0 kg</div>
+                    <div class="stat-sub">Verified carbon reduction</div>
+                </div>
+            </div>
+        </div>
+        <div>
+            <img th:src="@{/images/sustainability-route.jpg}" alt="Connected freight network corridor" class="showcase-img">
+        </div>
+    </div>
+</section>
+
+<!-- TESTIMONIALS -->
+<section class="section-pad" style="background:var(--bg-secondary);border-top:1px solid var(--border-subtle);">
+    <div class="container">
+        <div class="section-header">
+            <span class="section-kicker">Trusted Across Corridors</span>
+            <h2 class="section-title">What Carriers &amp; Shippers Say</h2>
+        </div>
+        <div class="grid-3">
+            <div class="card">
+                <p class="text-muted" style="margin-bottom:18px;">
+                    “Before LoadLoop, my 20ft container returned empty from Bengaluru twice a week. Now I lock a return payload before unloading.”
+                </p>
+                <div style="font-weight:700;">Arjun Rathore</div>
+                <div class="text-lime" style="font-size:0.82rem;">Rathore Freight Carriers • Pune</div>
+            </div>
+            <div class="card">
+                <p class="text-muted" style="margin-bottom:18px;">
+                    “Posting factory shipments takes 60 seconds, and knowing the exact truck registration and transit stage keeps our supply chain predictable.”
+                </p>
+                <div style="font-weight:700;">Ananya Deshmukh</div>
+                <div class="text-lime" style="font-size:0.82rem;">Apex Industrial Manufacturing</div>
+            </div>
+            <div class="card">
+                <p class="text-muted" style="margin-bottom:18px;">
+                    “Reefer matching ensures cold-chain loads only go to certified refrigerated trucks. Zero delays and lower freight bills.”
+                </p>
+                <div style="font-weight:700;">Meera Krishnan</div>
+                <div class="text-lime" style="font-size:0.82rem;">SouthLine Reefer Transports</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div th:replace="~{fragments/layout :: footer}"></div>
+</body>
+</html>
